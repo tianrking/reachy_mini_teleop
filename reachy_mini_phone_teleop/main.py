@@ -1,4 +1,6 @@
 import threading
+from pathlib import Path
+from fastapi.responses import FileResponse
 from reachy_mini import ReachyMini, ReachyMiniApp
 from teleop import Teleop
 import numpy as np
@@ -7,6 +9,28 @@ import numpy as np
 class ReachyMiniPhoneTeleop(ReachyMiniApp):
     custom_app_url: str | None = "https://0.0.0.0:8042"
     dont_start_webserver = True
+    _web_root = Path(__file__).parent.parent / "web"
+
+    @staticmethod
+    def _remove_default_route(app) -> None:
+        """Drop the packaged index route so we can serve our custom UI."""
+        filtered_routes = []
+        for route in app.router.routes:
+            if getattr(route, "path", None) == "/" and getattr(route, "methods", set()) == {"GET"}:
+                continue
+            filtered_routes.append(route)
+        app.router.routes = filtered_routes
+
+    def _attach_custom_ui(self, teleop: Teleop) -> None:
+        """Serve the local UI instead of the one baked into teleop."""
+        app = teleop._Teleop__app  # type: ignore[attr-defined]
+
+        if self._web_root.exists():
+            self._remove_default_route(app)
+
+            @app.get("/")
+            async def index():
+                return FileResponse(self._web_root / "index.html")
 
     def run(self, reachy_mini: ReachyMini, stop_event: threading.Event):
         port = self.custom_app_url.split(":")[-1].split("/")[0]
@@ -17,6 +41,7 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
             reachy_mini.set_target(pose)
 
         teleop = Teleop(port=int(port))
+        self._attach_custom_ui(teleop)
         teleop.set_pose(np.eye(4))
         teleop.subscribe(callback)
         teleop.run()
