@@ -1,8 +1,8 @@
 import threading
-from pathlib import Path
 import numpy as np
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi import status
+from importlib.resources import files
 from reachy_mini import ReachyMini, ReachyMiniApp
 from teleop import Teleop
 
@@ -10,7 +10,7 @@ from teleop import Teleop
 class ReachyMiniPhoneTeleop(ReachyMiniApp):
     custom_app_url: str | None = "https://0.0.0.0:8042"
     dont_start_webserver = True
-    _web_root = Path(__file__).parent.parent / "web"
+    _web_root = files(__package__) / "web"
 
     @staticmethod
     def _remove_default_route(app) -> None:
@@ -26,7 +26,7 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
         """Serve the local UI instead of the one baked into teleop and expose a reset endpoint."""
         app = teleop._Teleop__app  # type: ignore[attr-defined]
 
-        if self._web_root.exists():
+        if self._web_root.is_dir():
             self._remove_default_route(app)
 
             @app.get("/")
