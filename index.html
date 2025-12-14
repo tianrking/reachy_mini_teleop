@@ -16,8 +16,7 @@
 	<header class="hero">
 		<div class="hero__content">
 			<h1>Control Reachy Mini with your phone !</h1>
-			<p class="subtitle">Move your phone in space and your Reachy Mini follows. Zero setup controllers, just
-				instant teleoperation.</p>
+			<p class="subtitle">Move your phone in space and Reachy Mini follows. Hold-to-move safety, reset-to-home, and dual-thumb antenna control are baked in.</p>
 
 			<div class="hero__grid">
 				<div class="panel panel--dark">
@@ -29,8 +28,11 @@
 					</div>
 					<ul class="list">
 						<li><span>📱</span><span class="list-text">Open the teleop link from your phone.</span></li>
-						<li><span>🛰️</span><span class="list-text">IMU + camera fusion streams a 6D pose to Reachy
-								Mini</span></li>
+						<li><span>🛰️</span><span class="list-text">IMU + camera fusion streams a 6D pose to Reachy Mini.</span></li>
+						<li><span>🟢</span><span class="list-text">Status pill turns green when connected; red if disconnected.</span></li>
+						<li><span>🖐️</span><span class="list-text">Hold to move the head; release to freeze.</span></li>
+						<li><span>👍👍</span><span class="list-text">Two thumbs on the hold button: left thumb steers the left antenna, right thumb steers the right.</span></li>
+						<li><span>♻️</span><span class="list-text">Reset button snaps head and antennas back to neutral.</span></li>
 						<li><span>⚙️</span><span class="list-text">Uses the <a
 									href="https://github.com/SpesRobotics/teleop" target="_blank"
 									rel="noreferrer">teleop</a> library.</span></li>
@@ -49,7 +51,7 @@
 	<main class="section">
 		<div class="card steps-card">
 			<p class="eyebrow">Open from your phone</p>
-			<h2>Start the UI on mobile</h2>
+			<h2>Use the mobile UI</h2>
 			<ol class="step-list">
 				<li>
 					<span class="step-emoji">🌐</span>
@@ -69,7 +71,21 @@
 					<span class="step-emoji">⚙️</span>
 					<div class="step-text">
 						<strong>Tap the cogwheel to open the UI on your phone.</strong>
-						<div class="muted">You’ll see the teleop view—move your phone and Reachy Mini follows.</div>
+						<div class="muted">You’ll see the teleop view—status pill red/green shows connection.</div>
+					</div>
+				</li>
+				<li>
+					<span class="step-emoji">✊</span>
+					<div class="step-text">
+						<strong>Hold the big button to move the head.</strong>
+						<div class="muted">Release to stop. Tap “Reset pose” anytime to return home.</div>
+					</div>
+				</li>
+				<li>
+					<span class="step-emoji">👍👍</span>
+					<div class="step-text">
+						<strong>Use both thumbs on the hold button to steer antennas.</strong>
+						<div class="muted">Left thumb moves the left antenna, right thumb moves the right. Lift and regrab to continue from the current position.</div>
 					</div>
 				</li>
 			</ol>

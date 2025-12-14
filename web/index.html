@@ -248,7 +248,18 @@
 		const statusDot = document.querySelector('#status-dot');
 		const statusText = document.querySelector('#status-text');
 		const logDom = document.querySelector('#log');
+		const antennaHud = document.createElement('div');
+		antennaHud.style.color = 'var(--muted)';
+		antennaHud.style.fontSize = '0.9rem';
+		antennaHud.style.marginTop = '8px';
+		antennaHud.textContent = 'Antennas L 0.00 • R 0.00';
+		document.querySelector('.card').appendChild(antennaHud);
 		let resetButtonInjected = false;
+		let motionTouchHandlersAttached = false;
+		const antennaTargets = { left: 0, right: 0 };
+		const antennaTouches = { left: null, right: null };
+		const maxAntennaRad = 3.0;
+		const pixelsPerRad = 180;
 
 		const setStatus = (state, label) => {
 			statusDot.classList.toggle('connected', state === 'connected');
@@ -301,6 +312,9 @@
 						try {
 							const res = await fetch('/reset', { method: 'POST' });
 							if (!res.ok) throw new Error('Reset failed');
+							antennaTargets.left = 0;
+							antennaTargets.right = 0;
+							antennaHud.textContent = 'Antennas L 0.00 • R 0.00';
 							teleopUI.updateLocalStats({
 								position: { x: 0, y: 0, z: 0 },
 								orientation: { x: 0, y: 0, z: 0, w: 1 },
@@ -317,10 +331,78 @@
 				}
 
 				if (motionButton) {
-					motionButton.textContent = 'Hold to move';
+					motionButton.textContent = 'Hold to move, slide left and right thumbs to adjust antennas';
 					motionButton.style.minHeight = '55vh';
 					motionButton.style.fontSize = '22px';
 					motionButton.style.borderRadius = '18px';
+					motionButton.style.touchAction = 'none';
+
+					if (!motionTouchHandlersAttached) {
+						const clearAntennaTouch = (side) => {
+							antennaTouches[side] = null;
+						};
+
+						const assignTouchSide = (touch, rect) => {
+							const isLeft = touch.clientX < rect.left + rect.width / 2;
+							return isLeft ? "left" : "right";
+						};
+
+						const handleTouchStart = (event) => {
+							event.preventDefault();
+							const rect = motionButton.getBoundingClientRect();
+							for (const touch of event.changedTouches) {
+								const side = assignTouchSide(touch, rect);
+								const otherSide = side === "left" ? "right" : "left";
+								const base = antennaTargets[side] ?? 0;
+								if (!antennaTouches[side]) {
+									antennaTouches[side] = { id: touch.identifier, startY: touch.clientY, base };
+								} else if (!antennaTouches[otherSide]) {
+									const baseOther = antennaTargets[otherSide] ?? 0;
+									antennaTouches[otherSide] = { id: touch.identifier, startY: touch.clientY, base: baseOther };
+								} else {
+									antennaTouches[side] = { id: touch.identifier, startY: touch.clientY, base };
+								}
+							}
+						};
+
+						const handleTouchMove = (event) => {
+							event.preventDefault();
+							const rect = motionButton.getBoundingClientRect();
+							for (const touch of event.changedTouches) {
+								let side = null;
+								if (antennaTouches.left?.id === touch.identifier) side = "left";
+								if (antennaTouches.right?.id === touch.identifier) side = "right";
+								if (!side) {
+									side = assignTouchSide(touch, rect);
+									const base = antennaTargets[side] ?? 0;
+									antennaTouches[side] = { id: touch.identifier, startY: touch.clientY, base };
+								}
+								const anchor = antennaTouches[side];
+								if (!anchor) continue;
+
+								const delta = (anchor.startY - touch.clientY) / pixelsPerRad;
+								const clamped = Math.max(-maxAntennaRad, Math.min(maxAntennaRad, anchor.base + delta));
+								antennaTargets[side] = clamped;
+							}
+						};
+
+						const handleTouchEnd = (event) => {
+							for (const touch of event.changedTouches) {
+								if (antennaTouches.left?.id === touch.identifier) {
+									clearAntennaTouch("left");
+								}
+								if (antennaTouches.right?.id === touch.identifier) {
+									clearAntennaTouch("right");
+								}
+							}
+						};
+
+						motionButton.addEventListener('touchstart', handleTouchStart, { passive: false });
+						motionButton.addEventListener('touchmove', handleTouchMove, { passive: false });
+						document.addEventListener('touchend', handleTouchEnd);
+						document.addEventListener('touchcancel', handleTouchEnd);
+						motionTouchHandlersAttached = true;
+					}
 				}
 			});
 		};
@@ -526,8 +608,10 @@
 										device: isVRDevice ? 'VR' : 'Phone',
 										message: logDom.textContent
 									}
+									state.antennas = [antennaTargets.right, antennaTargets.left];
 									sendPose(state);
 									teleopUI.updateLocalStats(state);
+									antennaHud.textContent = `Antennas L ${antennaTargets.left.toFixed(2)} • R ${antennaTargets.right.toFixed(2)}`;
 								}
 							} else {
 								setMessage('No pose available');

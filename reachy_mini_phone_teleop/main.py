@@ -50,7 +50,16 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
 
         def callback(pose, message):
             pose[:3, 3] *= 0.3
-            reachy_mini.set_target(pose)
+            antennas = None
+            if isinstance(message, dict) and message.get("antennas") is not None:
+                try:
+                    antennas_arr = np.array(message.get("antennas"), dtype=float).flatten()
+                    if antennas_arr.shape == (2,):
+                        antennas = np.clip(antennas_arr, -3.0, 3.0)
+                except Exception:
+                    antennas = None
+
+            reachy_mini.set_target(head=pose, antennas=antennas)
 
         teleop = Teleop(port=int(port))
         self._attach_custom_ui(teleop, reachy_mini)
