@@ -248,6 +248,7 @@
 		const statusDot = document.querySelector('#status-dot');
 		const statusText = document.querySelector('#status-text');
 		const logDom = document.querySelector('#log');
+		let resetButtonInjected = false;
 
 		const setStatus = (state, label) => {
 			statusDot.classList.toggle('connected', state === 'connected');
@@ -284,6 +285,35 @@
 					controls.style.height = '100%';
 					controls.style.flexDirection = 'column';
 					controls.style.alignItems = 'stretch';
+				}
+
+				if (controls && motionButton && !resetButtonInjected) {
+					const resetButton = document.createElement('button');
+					resetButton.className = 'control-button motion-button';
+					resetButton.textContent = 'Reset pose';
+					resetButton.style.background = '#d8e9ff';
+					resetButton.style.color = '#0b1624';
+					resetButton.style.minHeight = '72px';
+					resetButton.style.fontWeight = '800';
+					resetButton.style.borderRadius = '12px';
+					resetButton.style.marginBottom = '12px';
+					resetButton.addEventListener('click', async () => {
+						try {
+							const res = await fetch('/reset', { method: 'POST' });
+							if (!res.ok) throw new Error('Reset failed');
+							teleopUI.updateLocalStats({
+								position: { x: 0, y: 0, z: 0 },
+								orientation: { x: 0, y: 0, z: 0, w: 1 },
+								fps: fps
+							});
+							setMessage('Pose reset to home');
+						} catch (err) {
+							console.error(err);
+							setMessage('Reset failed');
+						}
+					});
+					controls.insertBefore(resetButton, motionButton);
+					resetButtonInjected = true;
 				}
 
 				if (motionButton) {

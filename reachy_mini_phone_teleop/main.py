@@ -1,9 +1,10 @@
 import threading
 from pathlib import Path
-from fastapi.responses import FileResponse
+import numpy as np
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi import status
 from reachy_mini import ReachyMini, ReachyMiniApp
 from teleop import Teleop
-import numpy as np
 
 
 class ReachyMiniPhoneTeleop(ReachyMiniApp):
@@ -21,8 +22,8 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
             filtered_routes.append(route)
         app.router.routes = filtered_routes
 
-    def _attach_custom_ui(self, teleop: Teleop) -> None:
-        """Serve the local UI instead of the one baked into teleop."""
+    def _attach_custom_ui(self, teleop: Teleop, reachy_mini: ReachyMini) -> None:
+        """Serve the local UI instead of the one baked into teleop and expose a reset endpoint."""
         app = teleop._Teleop__app  # type: ignore[attr-defined]
 
         if self._web_root.exists():
@@ -31,6 +32,17 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
             @app.get("/")
             async def index():
                 return FileResponse(self._web_root / "index.html")
+
+            @app.post("/reset")
+            async def reset_pose():
+                # Reset robot to neutral
+                reachy_mini.goto_target(np.eye(4))
+                # Reset teleop internal state so phone pose is re-baselined
+                teleop.set_pose(np.eye(4))
+                teleop._Teleop__relative_pose_init = None  # type: ignore[attr-defined]
+                teleop._Teleop__absolute_pose_init = None  # type: ignore[attr-defined]
+                teleop._Teleop__previous_received_pose = None  # type: ignore[attr-defined]
+                return JSONResponse({"status": "ok"}, status_code=status.HTTP_200_OK)
 
     def run(self, reachy_mini: ReachyMini, stop_event: threading.Event):
         port = self.custom_app_url.split(":")[-1].split("/")[0]
@@ -41,7 +53,7 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
             reachy_mini.set_target(pose)
 
         teleop = Teleop(port=int(port))
-        self._attach_custom_ui(teleop)
+        self._attach_custom_ui(teleop, reachy_mini)
         teleop.set_pose(np.eye(4))
         teleop.subscribe(callback)
         teleop.run()
