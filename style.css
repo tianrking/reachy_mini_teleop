@@ -6,6 +6,7 @@
 	--muted: #9fb4c8;
 	--accent: #30e0a1;
 	--accent-2: #59aaff;
+	--warning: #ffb347;
 	--shadow: 0 20px 80px rgba(0, 0, 0, 0.45);
 	--radius: 16px;
 }
@@ -79,6 +80,28 @@ a:hover {
 	font-size: 1.1rem;
 	color: var(--muted);
 	max-width: 680px;
+}
+
+.alert {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.6rem;
+	align-items: flex-start;
+	background: rgba(255, 179, 71, 0.12);
+	border: 1px solid rgba(255, 179, 71, 0.35);
+	color: #ffe4c4;
+	padding: 0.85rem 1rem;
+	border-radius: 12px;
+	font-weight: 600;
+}
+
+.alert .alert__icon {
+	font-size: 1.1rem;
+}
+
+.alert .alert__text {
+	color: var(--text);
+	line-height: 1.4;
 }
 
 .cta-row {
