@@ -47,7 +47,7 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
 
             @app.get("/")
             async def index():
-                return FileResponse(self._web_root / "index.html")
+                return FileResponse(str(self._web_root / "index.html"))
 
             @app.post("/reset")
             async def reset_pose():
