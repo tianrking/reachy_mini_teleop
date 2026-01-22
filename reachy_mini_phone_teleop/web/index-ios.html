@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+	<title>Reachy Mini iOS Teleop</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--bg: #04080d;
+			--panel: rgba(19, 27, 36, 0.9);
+			--border: rgba(255, 255, 255, 0.06);
+			--text: #e7f1ff;
+			--muted: #9cb3c9;
+			--accent: #46e9b4;
+			--danger: #ff6b6b;
+		}
+
+		* {
+			box-sizing: border-box;
+			-webkit-tap-highlight-color: transparent;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100vh;
+			min-height: 100dvh;
+			font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+			background: radial-gradient(circle at 20% 20%, rgba(70, 233, 180, 0.1), transparent 26%),
+				radial-gradient(circle at 80% 0%, rgba(83, 166, 255, 0.14), transparent 24%),
+				linear-gradient(145deg, #050a11, #08111c 55%, #050a11);
+			color: var(--text);
+			display: flex;
+			flex-direction: column;
+			padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+			overflow: hidden;
+		}
+
+		/* ==================== HEADER ==================== */
+		.header {
+			flex-shrink: 0;
+			padding: 12px 16px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+		}
+
+		.brand {
+			font-weight: 700;
+			font-size: 1.1rem;
+			letter-spacing: -0.01em;
+		}
+
+		.status {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 6px 12px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.04);
+			border: 1px solid var(--border);
+			font-weight: 600;
+			font-size: 0.85rem;
+		}
+
+		.status-dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 999px;
+			background: var(--muted);
+			box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.02);
+		}
+
+		.status-dot.connected {
+			background: var(--accent);
+			box-shadow: 0 0 0 4px rgba(70, 233, 180, 0.12);
+		}
+
+		.status-dot.disconnected {
+			background: var(--danger);
+			box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.14);
+		}
+
+		/* ==================== MAIN CONTENT ==================== */
+		.main {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			gap: 12px;
+			padding: 0 16px 16px;
+			min-height: 0;
+		}
+
+		.panel {
+			background: var(--panel);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+			padding: 14px;
+			box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+			backdrop-filter: blur(8px);
+		}
+
+		.panel-title {
+			font-size: 0.85rem;
+			font-weight: 600;
+			color: var(--muted);
+			margin: 0 0 10px 0;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+		}
+
+		/* ==================== INFO DISPLAY ==================== */
+		.info-display {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 8px;
+		}
+
+		.info-item {
+			background: rgba(255, 255, 255, 0.03);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			padding: 10px 8px;
+			text-align: center;
+		}
+
+		.info-label {
+			font-size: 0.7rem;
+			color: var(--muted);
+			margin-bottom: 4px;
+		}
+
+		.info-value {
+			font-size: 0.95rem;
+			font-weight: 700;
+			font-family: "SF Mono", "Monaco", monospace;
+		}
+
+		/* ==================== POSITION CONTROLS (DPAD) ==================== */
+		.position-controls {
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: 12px;
+			align-items: center;
+		}
+
+		.dpad {
+			display: grid;
+			grid-template-columns: repeat(3, 48px);
+			grid-template-rows: repeat(3, 48px);
+			gap: 4px;
+		}
+
+		.dpad-btn {
+			width: 48px;
+			height: 48px;
+			border: none;
+			border-radius: 10px;
+			background: rgba(255, 255, 255, 0.06);
+			color: var(--text);
+			font-size: 1.2rem;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			touch-action: manipulation;
+			-webkit-user-select: none;
+			user-select: none;
+			transition: all 0.1s ease;
+		}
+
+		.dpad-btn:active {
+			background: var(--accent);
+			color: #04101b;
+			transform: scale(0.95);
+		}
+
+		.dpad-btn.empty {
+			visibility: hidden;
+			pointer-events: none;
+		}
+
+		.position-info {
+			flex: 1;
+		}
+
+		.position-value {
+			font-size: 1.5rem;
+			font-weight: 700;
+			font-family: "SF Mono", "Monaco", monospace;
+		}
+
+		.position-label {
+			font-size: 0.8rem;
+			color: var(--muted);
+			margin-top: 4px;
+		}
+
+		/* ==================== ANTENNA SLIDERS ==================== */
+		.antenna-row {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 12px;
+		}
+
+		.antenna-control {
+			background: rgba(255, 255, 255, 0.03);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 12px;
+		}
+
+		.antenna-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 10px;
+		}
+
+		.antenna-label {
+			font-size: 0.9rem;
+			font-weight: 600;
+		}
+
+		.antenna-value {
+			font-family: "SF Mono", "Monaco", monospace;
+			font-size: 0.9rem;
+			color: var(--accent);
+		}
+
+		.antenna-track {
+			position: relative;
+			height: 80px;
+			background: rgba(255, 255, 255, 0.04);
+			border-radius: 10px;
+			overflow: hidden;
+		}
+
+		.antenna-fill {
+			position: absolute;
+			bottom: 0;
+			left: 0;
+			right: 0;
+			background: linear-gradient(to top, var(--accent), rgba(70, 233, 180, 0.3));
+			border-radius: 10px;
+			transition: height 0.05s ease;
+		}
+
+		.antenna-knob {
+			position: absolute;
+			left: 50%;
+			transform: translateX(-50%);
+			width: 100%;
+			height: 32px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			cursor: grab;
+			touch-action: none;
+		}
+
+		.antenna-knob::after {
+			content: '';
+			width: 40px;
+			height: 40px;
+			background: var(--text);
+			border-radius: 50%;
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+		}
+
+		/* ==================== ACTION BUTTONS ==================== */
+		.action-row {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 12px;
+		}
+
+		.action-btn {
+			padding: 16px;
+			border: none;
+			border-radius: 14px;
+			font-size: 1rem;
+			font-weight: 700;
+			cursor: pointer;
+			touch-action: manipulation;
+			transition: transform 0.1s ease;
+		}
+
+		.action-btn:active {
+			transform: scale(0.97);
+		}
+
+		.btn-reset {
+			background: #d8e9ff;
+			color: #0b1624;
+		}
+
+		.btn-emergency {
+			background: rgba(255, 107, 107, 0.2);
+			color: var(--danger);
+			border: 1px solid rgba(255, 107, 107, 0.4);
+		}
+
+		/* ==================== START OVERLAY ==================== */
+		.start-overlay {
+			position: fixed;
+			inset: 0;
+			background: rgba(4, 8, 13, 0.95);
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 24px;
+			z-index: 1000;
+		}
+
+		.start-overlay.hidden {
+			display: none;
+		}
+
+		.start-icon {
+			width: 80px;
+			height: 80px;
+			background: linear-gradient(135deg, var(--accent), #5dbdff);
+			border-radius: 24px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 2.5rem;
+			margin-bottom: 20px;
+		}
+
+		.start-title {
+			font-size: 1.8rem;
+			font-weight: 700;
+			margin-bottom: 8px;
+		}
+
+		.start-subtitle {
+			color: var(--muted);
+			text-align: center;
+			max-width: 300px;
+			margin-bottom: 24px;
+			line-height: 1.6;
+		}
+
+		.start-button {
+			background: linear-gradient(120deg, var(--accent), #5dbdff);
+			color: #04101b;
+			border: none;
+			border-radius: 16px;
+			padding: 18px 48px;
+			font-size: 1.1rem;
+			font-weight: 800;
+			cursor: pointer;
+			box-shadow: 0 16px 34px rgba(70, 233, 180, 0.25);
+		}
+
+		.start-button:active {
+			transform: translateY(1px);
+		}
+
+		/* ==================== LOG ==================== */
+		.log {
+			font-size: 0.8rem;
+			color: var(--muted);
+			text-align: center;
+			padding: 8px;
+			min-height: 20px;
+		}
+
+		/* ==================== ORIENTATION HINT ==================== */
+		.orientation-hint {
+			position: fixed;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%);
+			background: rgba(4, 8, 13, 0.9);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+			padding: 20px 30px;
+			text-align: center;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 0.3s ease;
+		}
+
+		.orientation-hint.visible {
+			opacity: 1;
+		}
+
+		.orientation-icon {
+			font-size: 3rem;
+			margin-bottom: 12px;
+			animation: tilt-phone 2s ease-in-out infinite;
+		}
+
+		@keyframes tilt-phone {
+			0%, 100% { transform: rotate(-10deg); }
+			50% { transform: rotate(10deg); }
+		}
+	</style>
+</head>
+
+<body>
+	<!-- Start Overlay -->
+	<div class="start-overlay" id="start-overlay">
+		<div class="start-icon"></div>
+		<div class="start-title">Reachy Mini iOS</div>
+		<div class="start-subtitle">
+			Tilt your phone to control head rotation.<br>
+			Use D-Pad to move position.<br>
+			Slide antennas up/down.
+		</div>
+		<button class="start-button" id="start-button">Start Control</button>
+	</div>
+
+	<!-- Header -->
+	<header class="header">
+		<div class="brand">Reachy Mini iOS</div>
+		<div class="status">
+			<span class="status-dot disconnected" id="status-dot"></span>
+			<span class="status-text" id="status-text">Disconnected</span>
+		</div>
+	</header>
+
+	<!-- Main Content -->
+	<main class="main">
+		<!-- Info Display -->
+		<div class="panel">
+			<div class="info-display">
+				<div class="info-item">
+					<div class="info-label">FPS</div>
+					<div class="info-value" id="fps-value">0</div>
+				</div>
+				<div class="info-item">
+					<div class="info-label">Position</div>
+					<div class="info-value" id="pos-display">0.00</div>
+				</div>
+				<div class="info-item">
+					<div class="info-label">Device</div>
+					<div class="info-value">iOS</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Position Controls -->
+		<div class="panel">
+			<h3 class="panel-title">Position Move</h3>
+			<div class="position-controls">
+				<div class="dpad">
+					<button class="dpad-btn empty"></button>
+					<button class="dpad-btn" data-axis="y" data-dir="1">▲</button>
+					<button class="dpad-btn empty"></button>
+					<button class="dpad-btn" data-axis="x" data-dir="-1">◀</button>
+					<button class="dpad-btn empty"></button>
+					<button class="dpad-btn" data-axis="x" data-dir="1">▶</button>
+					<button class="dpad-btn empty"></button>
+					<button class="dpad-btn" data-axis="y" data-dir="-1">▼</button>
+					<button class="dpad-btn empty"></button>
+				</div>
+				<div class="position-info">
+					<div class="position-value" id="position-value">X:0 Y:0 Z:0</div>
+					<div class="position-label">Hold + tap to move</div>
+				</div>
+			</div>
+			<div style="margin-top: 10px; display: flex; gap: 8px; justify-content: center;">
+				<button class="dpad-btn" data-axis="z" data-dir="1" style="width: 80px;">Front ▲</button>
+				<button class="dpad-btn" data-axis="z" data-dir="-1" style="width: 80px;">Back ▼</button>
+			</div>
+		</div>
+
+		<!-- Antenna Controls -->
+		<div class="panel">
+			<h3 class="panel-title">Antennas</h3>
+			<div class="antenna-row">
+				<div class="antenna-control">
+					<div class="antenna-header">
+						<span class="antenna-label">Left</span>
+						<span class="antenna-value" id="antenna-left-value">0.00</span>
+					</div>
+					<div class="antenna-track" data-antenna="left">
+						<div class="antenna-fill" style="height: 50%;"></div>
+						<div class="antenna-knob"></div>
+					</div>
+				</div>
+				<div class="antenna-control">
+					<div class="antenna-header">
+						<span class="antenna-label">Right</span>
+						<span class="antenna-value" id="antenna-right-value">0.00</span>
+					</div>
+					<div class="antenna-track" data-antenna="right">
+						<div class="antenna-fill" style="height: 50%;"></div>
+						<div class="antenna-knob"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Action Buttons -->
+		<div class="action-row">
+			<button class="action-btn btn-reset" id="reset-btn">Reset Pose</button>
+			<button class="action-btn btn-emergency" id="emergency-btn">Stop</button>
+		</div>
+
+		<div class="log" id="log">Tap Start to begin</div>
+	</main>
+
+	<!-- Orientation Hint -->
+	<div class="orientation-hint" id="orientation-hint">
+		<div class="orientation-icon">📱</div>
+		<div>Tilt phone to rotate head</div>
+	</div>
+
+	<script>
+		// ==================== CONFIGURATION ====================
+		const CONFIG = {
+			positionStep: 0.02,        // Position increment per tap
+			antennaRange: 3.0,         // Antenna range in radians
+			updateRate: 16,            // Update rate (ms) ~60fps
+			orientationSmooth: 0.15,   // Smoothing factor for orientation
+		};
+
+		// ==================== STATE ====================
+		const state = {
+			connected: false,
+			fps: 0,
+			frameCount: 0,
+			lastFpsTime: performance.now(),
+			lastSendTime: 0,
+
+			// Orientation (from gyroscope)
+			baseOrientation: null,
+			currentOrientation: { alpha: 0, beta: 0, gamma: 0 },
+			quaternion: { x: 0, y: 0, z: 0, w: 1 },
+
+			// Position (from D-Pad)
+			position: { x: 0, y: 0, z: 0 },
+
+			// Antennas (from sliders)
+			antennas: { left: 0, right: 0 },
+		};
+
+		// ==================== DOM ELEMENTS ====================
+		const dom = {
+			startOverlay: document.getElementById('start-overlay'),
+			startButton: document.getElementById('start-button'),
+			statusDot: document.getElementById('status-dot'),
+			statusText: document.getElementById('status-text'),
+			fpsValue: document.getElementById('fps-value'),
+			posDisplay: document.getElementById('pos-display'),
+			positionValue: document.getElementById('position-value'),
+			log: document.getElementById('log'),
+			orientationHint: document.getElementById('orientation-hint'),
+			resetBtn: document.getElementById('reset-btn'),
+			emergencyBtn: document.getElementById('emergency-btn'),
+		};
+
+		// ==================== WEBSOCKET ====================
+		let socket = null;
+
+		function connectWebSocket() {
+			const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+			const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+			setStatus('disconnected', 'Connecting...');
+			socket = new WebSocket(wsUrl);
+
+			socket.onopen = () => {
+				state.connected = true;
+				setStatus('connected', 'Connected');
+				setLog('Connected! Tilt phone to control head.');
+			};
+
+			socket.onclose = () => {
+				state.connected = false;
+				setStatus('disconnected', 'Disconnected');
+				setTimeout(connectWebSocket, 3000);
+			};
+
+			socket.onerror = () => {
+				setStatus('disconnected', 'Error');
+			};
+		}
+
+		function sendPose() {
+			if (!state.connected || !socket || socket.readyState !== WebSocket.OPEN) {
+				return;
+			}
+
+			const poseData = {
+				position: {
+					x: state.position.x,
+					y: state.position.y,
+					z: state.position.z,
+				},
+				orientation: state.quaternion,
+				move: true,
+				gripper: 'open',
+				fps: state.fps,
+				scale: 1.0,
+				reservedButtonA: false,
+				reservedButtonB: false,
+				device: 'iOS',
+				message: dom.log.textContent,
+			};
+			poseData.antennas = [state.antennas.right, state.antennas.left];
+
+			socket.send(JSON.stringify({
+				type: 'pose',
+				data: poseData,
+			}));
+		}
+
+		// ==================== ORIENTATION (Gyroscope) ====================
+		function eulerToQuaternion(alpha, beta, gamma) {
+			// Convert degrees to radians
+			const toRad = Math.PI / 180;
+			const alphaRad = alpha * toRad;
+			const betaRad = beta * toRad;
+			const gammaRad = gamma * toRad;
+
+			// DeviceOrientation to quaternion
+			const cx = Math.cos(betaRad / 2);
+			const cy = Math.cos(gammaRad / 2);
+			const cz = Math.cos(alphaRad / 2);
+			const sx = Math.sin(betaRad / 2);
+			const sy = Math.sin(gammaRad / 2);
+			const sz = Math.sin(alphaRad / 2);
+
+			return {
+				w: cx * cy * cz + sx * sy * sz,
+				x: sx * cy * cz - cx * sy * sz,
+				y: cx * sy * cz + sx * cy * sz,
+				z: cx * cy * sz - sx * sy * cz,
+			};
+		}
+
+		function handleOrientation(event) {
+			const { alpha, beta, gamma } = event;
+
+			if (alpha === null || beta === null || gamma === null) {
+				return;
+			}
+
+			// Set base orientation on first reading
+			if (!state.baseOrientation) {
+				state.baseOrientation = { alpha, beta, gamma };
+				showOrientationHint();
+				setTimeout(hideOrientationHint, 2000);
+			}
+
+			// Calculate relative orientation
+			state.currentOrientation = {
+				alpha: alpha - state.baseOrientation.alpha,
+				beta: beta - state.baseOrientation.beta,
+				gamma: gamma - state.baseOrientation.gamma,
+			};
+
+			// Convert to quaternion
+			state.quaternion = eulerToQuaternion(
+				state.currentOrientation.alpha,
+				state.currentOrientation.beta,
+				state.currentOrientation.gamma
+			);
+		}
+
+		function showOrientationHint() {
+			dom.orientationHint.classList.add('visible');
+		}
+
+		function hideOrientationHint() {
+			dom.orientationHint.classList.remove('visible');
+		}
+
+		// ==================== POSITION CONTROLS (D-Pad) ====================
+		function setupPositionControls() {
+			const dpadButtons = document.querySelectorAll('.dpad-btn[data-axis]');
+
+			dpadButtons.forEach(btn => {
+				const axis = btn.dataset.axis;
+				const direction = parseInt(btn.dataset.dir);
+
+				// Touch start - begin movement
+				btn.addEventListener('touchstart', (e) => {
+					e.preventDefault();
+					movePosition(axis, direction);
+				});
+
+				// Mouse support for desktop testing
+				btn.addEventListener('mousedown', (e) => {
+					e.preventDefault();
+					movePosition(axis, direction);
+				});
+			});
+		}
+
+		function movePosition(axis, direction) {
+			if (!state.connected) {
+				setLog('Not connected');
+				return;
+			}
+
+			state.position[axis] += direction * CONFIG.positionStep;
+
+			// Clamp position to reasonable limits
+			const limit = 0.5;
+			state.position[axis] = Math.max(-limit, Math.min(limit, state.position[axis]));
+
+			updatePositionDisplay();
+		}
+
+		function updatePositionDisplay() {
+			dom.positionValue.textContent = `X:${state.position.x.toFixed(2)} Y:${state.position.y.toFixed(2)} Z:${state.position.z.toFixed(2)}`;
+			dom.posDisplay.textContent = Math.sqrt(
+				state.position.x ** 2 + state.position.y ** 2 + state.position.z ** 2
+			).toFixed(2);
+		}
+
+		// ==================== ANTENNA CONTROLS ====================
+		function setupAntennaControls() {
+			const tracks = document.querySelectorAll('.antenna-track');
+
+			tracks.forEach(track => {
+				const antenna = track.dataset.antenna;
+				const knob = track.querySelector('.antenna-knob');
+				const fill = track.querySelector('.antenna-fill');
+				const valueEl = document.getElementById(`antenna-${antenna}-value`);
+
+				let isDragging = false;
+				let startY = 0;
+				let startValue = 0;
+				const trackHeight = 80;
+
+				const updateAntenna = (clientY) => {
+					const deltaY = startY - clientY;
+					const deltaValue = (deltaY / trackHeight) * CONFIG.antennaRange;
+					let newValue = startValue + deltaValue;
+
+					// Clamp to range
+					newValue = Math.max(-CONFIG.antennaRange, Math.min(CONFIG.antennaRange, newValue));
+					state.antennas[antenna] = newValue;
+
+					// Update UI
+					const percent = ((newValue + CONFIG.antennaRange) / (2 * CONFIG.antennaRange)) * 100;
+					fill.style.height = `${percent}%`;
+					knob.style.bottom = `calc(${percent}% - 16px)`;
+					valueEl.textContent = newValue.toFixed(2);
+				};
+
+				const startDrag = (e) => {
+					e.preventDefault();
+					isDragging = true;
+					startY = e.touches ? e.touches[0].clientY : e.clientY;
+					startValue = state.antennas[antenna];
+					track.style.cursor = 'grabbing';
+				};
+
+				const onDrag = (e) => {
+					if (!isDragging) return;
+					e.preventDefault();
+					const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+					updateAntenna(clientY);
+				};
+
+				const endDrag = () => {
+					isDragging = false;
+					track.style.cursor = 'grab';
+				};
+
+				track.addEventListener('touchstart', startDrag, { passive: false });
+				track.addEventListener('touchmove', onDrag, { passive: false });
+				track.addEventListener('touchend', endDrag);
+				track.addEventListener('touchcancel', endDrag);
+
+				// Mouse support
+				track.addEventListener('mousedown', startDrag);
+				document.addEventListener('mousemove', onDrag);
+				document.addEventListener('mouseup', endDrag);
+			});
+		}
+
+		// ==================== ACTION BUTTONS ====================
+		function setupActionButtons() {
+			dom.resetBtn.addEventListener('click', async () => {
+				try {
+					const res = await fetch('/reset', { method: 'POST' });
+					if (!res.ok) throw new Error('Reset failed');
+
+					// Reset all state
+					state.position = { x: 0, y: 0, z: 0 };
+					state.antennas = { left: 0, right: 0 };
+					state.baseOrientation = null;
+
+					// Update UI
+					updatePositionDisplay();
+					document.querySelectorAll('.antenna-fill').forEach(f => f.style.height = '50%');
+					document.querySelectorAll('.antenna-knob').forEach(k => k.style.bottom = 'calc(50% - 16px)');
+					document.getElementById('antenna-left-value').textContent = '0.00';
+					document.getElementById('antenna-right-value').textContent = '0.00';
+
+					setLog('Pose reset');
+				} catch (err) {
+					setLog('Reset failed');
+				}
+			});
+
+			dom.emergencyBtn.addEventListener('click', async () => {
+				try {
+					await fetch('/reset', { method: 'POST' });
+					setLog('Emergency stop');
+				} catch (err) {
+					setLog('Stop failed');
+				}
+			});
+		}
+
+		// ==================== UI HELPERS ====================
+		function setStatus(status, label) {
+			dom.statusDot.className = `status-dot ${status}`;
+			dom.statusText.textContent = label;
+		}
+
+		function setLog(message) {
+			dom.log.textContent = message;
+		}
+
+		function updateFPS() {
+			state.frameCount++;
+			const now = performance.now();
+			if (now - state.lastFpsTime >= 1000) {
+				state.fps = Math.round((state.frameCount * 1000) / (now - state.lastFpsTime));
+				state.frameCount = 0;
+				state.lastFpsTime = now;
+				dom.fpsValue.textContent = state.fps;
+			}
+		}
+
+		// ==================== MAIN LOOP ====================
+		function mainLoop() {
+			updateFPS();
+
+			const now = performance.now();
+			if (now - state.lastSendTime >= CONFIG.updateRate) {
+				state.lastSendTime = now;
+				sendPose();
+			}
+
+			requestAnimationFrame(mainLoop);
+		}
+
+		// ==================== INITIALIZATION ====================
+		async function init() {
+			// Setup controls
+			setupPositionControls();
+			setupAntennaControls();
+			setupActionButtons();
+
+			// Start button
+			dom.startButton.addEventListener('click', async () => {
+				// Request motion permission
+				if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+					try {
+						const permission = await DeviceOrientationEvent.requestPermission();
+						if (permission !== 'granted') {
+							setLog('Motion permission denied');
+							return;
+						}
+					} catch (err) {
+						setLog('Permission error: ' + err.message);
+						return;
+					}
+				}
+
+				// Start orientation tracking
+				window.addEventListener('deviceorientation', handleOrientation);
+
+				// Connect WebSocket
+				connectWebSocket();
+
+				// Hide overlay
+				dom.startOverlay.classList.add('hidden');
+
+				// Start main loop
+				mainLoop();
+			});
+		}
+
+		// Start initialization
+		init();
+	</script>
+</body>
+
+</html>

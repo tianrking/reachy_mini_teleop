@@ -13,7 +13,16 @@ import teleop
 class ReachyMiniPhoneTeleop(ReachyMiniApp):
     custom_app_url: str | None = "https://0.0.0.0:8042"
     dont_start_webserver = True
-    _web_root = files(__package__) / "web"
+
+    def __init__(self):
+        super().__init__()
+        # Handle both package and direct execution
+        if __package__:
+            self._web_root = files(__package__) / "web"
+        else:
+            # Direct execution: use __file__ to find web directory
+            import pathlib
+            self._web_root = pathlib.Path(__file__).parent / "web"
 
     @staticmethod
     def _remove_default_route(app) -> None:
@@ -48,6 +57,11 @@ class ReachyMiniPhoneTeleop(ReachyMiniApp):
             @app.get("/")
             async def index():
                 return FileResponse(str(self._web_root / "index.html"))
+
+            @app.get("/ios")
+            async def ios_index():
+                """iOS-specific interface with gyroscope controls + virtual D-pad for position."""
+                return FileResponse(str(self._web_root / "index-ios.html"))
 
             @app.post("/reset")
             async def reset_pose():
